@@ -1,0 +1,114 @@
+若依管理系统 接口测试执行记录
+执行时间：2026-12-07 17:39
+执行命令：postman collection run "doc\postman导出\若依管理系统.postman_collection.json" -e doc/ruoyi_env.json
+执行方式：Postman CLI v1.83.1（本地运行，未登录）
+======================================================================
+No authorization data found. Please use the `postman login` command.
+Refer:https://learning.postman.com/docs/postman-cli/postman-cli-options/#postman-login
+
+Running your collection...
+postman
+
+若依管理系统
+
+Folder 登录
+Sub-folder 获取登录验证码
+
+  GET http://localhost:8080/captchaImage [200 OK, 4.07 KB, 29 ms]
+  Pass  HTTP 状态码 200
+  Pass  业务码 code = 200
+  Pass  返回 uuid
+  Pass  返回 base64 验证码图片
+
+Sub-folder 登录
+
+  POST http://localhost:8080/login [200 OK, 590 B, 184 ms]
+  Pass  HTTP 状态码 200
+  Pass  登录成功，业务码 code = 200
+  Pass  返回 token 并写入环境变量
+
+Folder 用户管理
+Sub-folder 新增用户
+
+  POST http://localhost:8080/system/user [200 OK, 375 B, 110 ms]
+  Pass  HTTP 状态码 200
+  Pass  新增成功，业务码 code = 200
+  Pass  提示信息包含『成功』
+
+Sub-folder 分页查询（按用户名过滤）
+
+  GET http://localhost:8080/system/user/list?pageNum=1&pageSize=10&userName=pm_test_36349758 [200 OK, 1.06 KB, 23 ms]
+  Pass  HTTP 状态码 200
+  Pass  查询成功，业务码 code = 200
+  Pass  返回分页结构 total / rows
+  Pass  按用户名过滤后能查到刚新增的用户
+
+Sub-folder 修改用户
+
+  PUT http://localhost:8080/system/user [200 OK, 375 B, 33 ms]
+  Pass  HTTP 状态码 200
+  Pass  修改成功，业务码 code = 200
+
+Sub-folder 删除用户
+
+  DELETE http://localhost:8080/system/user/182 [200 OK, 361 B, 21 ms]
+  Pass  HTTP 状态码 200
+  Pass  删除成功，业务码 code = 200
+  Pass  提示信息包含『成功』
+
+Folder 角色管理
+Sub-folder 新增角色
+
+  POST http://localhost:8080/system/role [200 OK, 375 B, 28 ms]
+  Pass  HTTP 状态码 200
+  Pass  新增成功，业务码 code = 200
+
+Sub-folder 角色查询（按角色名过滤）
+
+  GET http://localhost:8080/system/role/list?pageNum=1&pageSize=10&roleName=postman角色_36350306 [200 OK, 744 B, 18 ms]
+  Pass  HTTP 状态码 200
+  Pass  查询成功，业务码 code = 200
+  Pass  返回分页结构，且能查到刚新增的角色
+
+Folder 异常验证
+Sub-folder 未授权验证
+
+  GET http://localhost:8080/system/user/list [200 OK, 437 B, 4 ms]
+  Pass  HTTP 状态码 200（统一响应封装）
+  Pass  未携带 Token 时业务码 code = 401
+  Pass  提示信息包含『认证失败』
+
+Sub-folder 异常输入验证（查询不存在的用户）
+
+  GET http://localhost:8080/system/user/999999 [200 OK, 450 B, 13 ms]
+  Pass  HTTP 状态码 200（统一响应封装）
+  1. 查询不存在的用户应返回友好提示（当前命中缺陷 BUG-002）
+
+----------------------------------------------------------------------
+|                         |            executed |             failed |
+--------------------------+---------------------+---------------------
+|              iterations |                   1 |                  0 |
+--------------------------+---------------------+---------------------
+|                requests |                  10 |                  0 |
+--------------------------+---------------------+---------------------
+|            test-scripts |                  10 |                  0 |
+--------------------------+---------------------+---------------------
+|      prerequest-scripts |                   2 |                  0 |
+--------------------------+---------------------+---------------------
+|              assertions |                  29 |                  1 |
+----------------------------------------------------------------------
+| total run duration: 1339 ms                                        |
+----------------------------------------------------------------------
+| total data received: 5.47 KB (approx)                              |
+----------------------------------------------------------------------
+| average response time: 46 ms [min: 4 ms, max: 184 ms, s.d.: 53 ms] |
+----------------------------------------------------------------------
+
+  #  failure         detail                                                                          
+                                                                                                     
+ 1.  AssertionError  查询不存在的用户应返回友好提示（当前命中缺陷 BUG-002）                          
+                     expected 'Cannot invoke "com.ruoyi.common.core.…' to match /不存在|无此|未找到/ 
+                     at assertion:1 in test-script                                                   
+                     inside "异常验证 / 异常输入验证（查询不存在的用户）"                            
+Postman credentials are required for publishing run details to Postman cloud.
+Please specify it by using the `postman login` command

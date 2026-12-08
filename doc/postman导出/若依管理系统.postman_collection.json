@@ -1,0 +1,548 @@
+{
+  "info": {
+    "_postman_id": "6f9a916d-ea6a-4a35-8ce0-7922e3a8eeb7",
+    "name": "若依管理系统",
+    "description": "RuoYi-Vue v3.9.2 接口测试集合（10 条请求，含断言）\n\n运行前请先执行 utils/get_captcha.py 生成验证码并写入环境文件，再用 Postman GUI 或 CLI 运行。\n注意：若依统一响应封装下 HTTP 状态码恒为 200，业务结果请看响应体中的 code 字段。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "57288128"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "username", "value": "admin" },
+    { "key": "password", "value": "admin123" }
+  ],
+  "item": [
+    {
+      "name": "登录",
+      "item": [
+        {
+          "name": "获取登录验证码",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 状态码 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var body = pm.response.json();",
+                  "",
+                  "pm.test('业务码 code = 200', function () {",
+                  "    pm.expect(body.code).to.eql(200);",
+                  "});",
+                  "",
+                  "if (body.captchaEnabled) {",
+                  "    pm.test('返回 uuid', function () {",
+                  "        pm.expect(body.uuid).to.be.a('string').and.not.empty;",
+                  "    });",
+                  "    pm.test('返回 base64 验证码图片', function () {",
+                  "        pm.expect(body.img).to.be.a('string');",
+                  "        pm.expect(body.img.length).to.be.above(500);",
+                  "    });",
+                  "} else {",
+                  "    pm.test('验证码已关闭，登录无需 code/uuid', function () {",
+                  "        pm.expect(body.captchaEnabled).to.eql(false);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/captchaImage",
+              "host": ["{{baseUrl}}"],
+              "path": ["captchaImage"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "登录",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 状态码 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var body = pm.response.json();",
+                  "",
+                  "pm.test('登录成功，业务码 code = 200', function () {",
+                  "    pm.expect(body.code).to.eql(200);",
+                  "});",
+                  "",
+                  "pm.test('返回 token 并写入环境变量', function () {",
+                  "    pm.expect(body.token).to.be.a('string').and.not.empty;",
+                  "    pm.environment.set('token', body.token);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"code\": \"{{captchaCode}}\",\n    \"uuid\": \"{{captchaUuid}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["login"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "用户管理",
+      "item": [
+        {
+          "name": "新增用户",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 每次运行生成唯一的用户名，避免残留数据导致『用户名已存在』",
+                  "var ts = Date.now().toString().slice(-8);",
+                  "pm.environment.set('testUserName', 'pm_test_' + ts);",
+                  "pm.environment.set('testNickName', 'Postman测试_' + ts);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 状态码 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var body = pm.response.json();",
+                  "",
+                  "pm.test('新增成功，业务码 code = 200', function () {",
+                  "    pm.expect(body.code).to.eql(200);",
+                  "});",
+                  "",
+                  "pm.test('提示信息包含『成功』', function () {",
+                  "    pm.expect(body.msg).to.include('成功');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"userName\": \"{{testUserName}}\",\n    \"nickName\": \"{{testNickName}}\",\n    \"password\": \"Test1234\",\n    \"deptId\": 103,\n    \"phonenumber\": \"15500138000\",\n    \"email\": \"pm_test@test.com\",\n    \"sex\": \"0\",\n    \"status\": \"0\",\n    \"roleIds\": [2],\n    \"postIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/system/user",
+              "host": ["{{baseUrl}}"],
+              "path": ["system", "user"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "分页查询（按用户名过滤）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 状态码 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var body = pm.response.json();",
+                  "",
+                  "pm.test('查询成功，业务码 code = 200', function () {",
+                  "    pm.expect(body.code).to.eql(200);",
+                  "});",
+                  "",
+                  "pm.test('返回分页结构 total / rows', function () {",
+                  "    pm.expect(body).to.have.property('total');",
+                  "    pm.expect(body.rows).to.be.an('array');",
+                  "});",
+                  "",
+                  "// 新增接口不返回 userId，从查询结果里按用户名取出，供『修改』『删除』使用",
+                  "var target = (body.rows || []).filter(function (r) {",
+                  "    return r.userName === pm.environment.get('testUserName');",
+                  "})[0];",
+                  "",
+                  "pm.test('按用户名过滤后能查到刚新增的用户', function () {",
+                  "    pm.expect(body.rows.length).to.be.at.least(1);",
+                  "    pm.expect(target, '查询结果中未找到刚新增的用户').to.be.an('object');",
+                  "});",
+                  "",
+                  "if (target) {",
+                  "    pm.environment.set('userId', target.userId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/system/user/list?pageNum=1&pageSize=10&userName={{testUserName}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["system", "user", "list"],
+              "query": [
+                { "key": "pageNum", "value": "1" },
+                { "key": "pageSize", "value": "10" },
+                { "key": "userName", "value": "{{testUserName}}" }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "修改用户",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 状态码 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var body = pm.response.json();",
+                  "",
+                  "pm.test('修改成功，业务码 code = 200', function () {",
+                  "    pm.expect(body.code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"userId\": {{userId}},\n    \"userName\": \"{{testUserName}}\",\n    \"nickName\": \"{{testNickName}}_已修改\",\n    \"deptId\": 103,\n    \"phonenumber\": \"15500138000\",\n    \"email\": \"pm_test@test.com\",\n    \"sex\": \"1\",\n    \"status\": \"0\",\n    \"roleIds\": [2],\n    \"postIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/system/user",
+              "host": ["{{baseUrl}}"],
+              "path": ["system", "user"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "删除用户",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 状态码 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var body = pm.response.json();",
+                  "",
+                  "pm.test('删除成功，业务码 code = 200', function () {",
+                  "    pm.expect(body.code).to.eql(200);",
+                  "});",
+                  "",
+                  "pm.test('提示信息包含『成功』', function () {",
+                  "    pm.expect(body.msg).to.include('成功');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/system/user/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["system", "user", "{{userId}}"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "角色管理",
+      "item": [
+        {
+          "name": "新增角色",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 角色名称与权限字符均唯一，避免重复运行触发唯一性校验",
+                  "var ts = Date.now().toString().slice(-8);",
+                  "pm.environment.set('roleName', 'postman角色_' + ts);",
+                  "pm.environment.set('roleKey', 'pm_role_' + ts);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 状态码 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var body = pm.response.json();",
+                  "",
+                  "pm.test('新增成功，业务码 code = 200', function () {",
+                  "    pm.expect(body.code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"roleName\": \"{{roleName}}\",\n    \"roleKey\": \"{{roleKey}}\",\n    \"roleSort\": 1,\n    \"status\": \"0\",\n    \"menuIds\": [1, 100, 101]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/system/role",
+              "host": ["{{baseUrl}}"],
+              "path": ["system", "role"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "角色查询（按角色名过滤）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 状态码 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var body = pm.response.json();",
+                  "",
+                  "pm.test('查询成功，业务码 code = 200', function () {",
+                  "    pm.expect(body.code).to.eql(200);",
+                  "});",
+                  "",
+                  "pm.test('返回分页结构，且能查到刚新增的角色', function () {",
+                  "    pm.expect(body.rows).to.be.an('array');",
+                  "    pm.expect(body.rows.length).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/system/role/list?pageNum=1&pageSize=10&roleName={{roleName}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["system", "role", "list"],
+              "query": [
+                { "key": "pageNum", "value": "1" },
+                { "key": "pageSize", "value": "10" },
+                { "key": "roleName", "value": "{{roleName}}" }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "异常验证",
+      "item": [
+        {
+          "name": "未授权验证",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 若依统一响应封装：HTTP 状态码恒为 200，业务结果看 body.code",
+                  "pm.test('HTTP 状态码 200（统一响应封装）', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var body = pm.response.json();",
+                  "",
+                  "pm.test('未携带 Token 时业务码 code = 401', function () {",
+                  "    pm.expect(body.code).to.eql(401);",
+                  "});",
+                  "",
+                  "pm.test('提示信息包含『认证失败』', function () {",
+                  "    pm.expect(body.msg).to.include('认证失败');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/system/user/list",
+              "host": ["{{baseUrl}}"],
+              "path": ["system", "user", "list"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "异常输入验证（查询不存在的用户）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 本用例断言的是『期望行为』，当前系统命中缺陷 BUG-002，因此会失败——",
+                  "// 这是接口回归发现缺陷的证据，不是用例写错了。",
+                  "pm.test('HTTP 状态码 200（统一响应封装）', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var body = pm.response.json();",
+                  "",
+                  "pm.test('查询不存在的用户应返回友好提示（当前命中缺陷 BUG-002）', function () {",
+                  "    pm.expect(body.msg).to.not.include('NullPointerException');",
+                  "    pm.expect(body.msg).to.match(/不存在|无此|未找到/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/system/user/999999",
+              "host": ["{{baseUrl}}"],
+              "path": ["system", "user", "999999"]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
